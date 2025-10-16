@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Formato de Inspección IMSS</title>
+  <!-- Solo usamos jsPDF (sin SheetJS para evitar problemas) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.25/jspdf.plugin.autotable.min.js"></script>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      padding: 15px;
+      max-width: 1400px;
+      margin: auto;
+      background: #f8f9fa;
+    }
+    .header {
+      text-align: center;
+      margin-bottom: 20px;
+    }
+    .logo-imss {
+      height: 50px;
+      margin-bottom: 10px;
+    }
+    .header h1 {
+      font-size: 14px;
+      margin: 0;
+      color: #0056A3;
+      font-weight: bold;
+    }
+    table {
+      border-collapse: collapse;
+      width: 100%;
+      margin: 10px 0;
+      font-size: 12px;
+    }
+    th, td {
+      border: 1px solid #333;
+      padding: 5px;
+      text-align: center;
+    }
+    th {
+      background: #0056A3;
+      color: white;
+    }
+    .concepto {
+      background: #B0C4DE;
+      text-align: left;
+      padding-left: 8px;
+    }
+    .radio-group {
+      display: flex;
+      justify-content: center;
+      gap: 5px;
+      font-size: 11px;
+    }
+    .radio-option {
+      display: inline-flex;
+      align-items: center;
+      font-weight: bold;
+    }
+    .btn {
+      padding: 10px 15px;
+      margin: 5px;
+      border: none;
+      cursor: pointer;
+      font-size: 14px;
+    }
+    .btn-calc { background: #007bff; color: white; }
+    .btn-csv { background: #28a745; color: white; }
+    .btn-pdf { background: #d9534f; color: white; }
+    .observations {
+      height: 80px;
+      resize: vertical;
+      padding: 10px;
+      background: #FFFACD;
+      border: 1px solid #ccc;
+      width: 100%;
+      box-sizing: border-box;
+    }
+    .percentage {
+      font-weight: bold;
+      text-align: center;
+      font-size: 16px;
+      margin: 15px 0;
+      background: #E9ECEF;
+      padding: 10px;
+      color: #0056A3;
+    }
+    .fecha {
+      background: #FFFACD;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+  <div id="contenido">
+    <div class="header">
+      <img src="https://upload.wikimedia.org/wikipedia/commons/4/4c/Logo_IMSS.png" alt="IMSS" class="logo-imss">
+      <h1>INSTITUTO MEXICANO DEL SEGURO SOCIAL<br>Formato de Inspección - Limpieza e Higiene</h1>
+    </div>
+
+    <table id="encabezado">
+      <tr>
+        <td><strong>Unidad:</strong></td>
+        <td colspan="3" contenteditable="true">HOSPITAL GENERAL REGIONAL No.66</td>
+        <td><strong>Localidad:</strong></td>
+        <td colspan="3" contenteditable="true">CD JUAREZ</td>
+      </tr>
+      <tr>
+        <td><strong>Servicio:</strong></td>
+        <td colspan="3" contenteditable="true"></td>
+        <td><strong>Turno:</strong></td>
+        <td colspan="3" contenteditable="true"></td>
+      </tr>
+      <tr>
+        <td><strong>Área:</strong></td>
+        <td colspan="3" contenteditable="true"></td>
+        <td><strong>Responsable:</strong></td>
+        <td colspan="3" contenteditable="true"></td>
+      </tr>
+    </table>
+
+    <table id="inspecciones">
+      <tr>
+        <th>1ª Fecha</th><th>2ª Fecha</th><th>3ª Fecha</th><th>4ª Fecha</th><th>% Promedio</th>
+      </tr>
+      <tr>
+        <td class="fecha" onclick="llenarFecha(this)"></td>
+        <td class="fecha" onclick="llenarFecha(this)"></td>
+        <td class="fecha" onclick="llenarFecha(this)"></td>
+        <td class="fecha" onclick="llenarFecha(this)"></td>
+        <td><span id="avg-percentage">0%</span></td>
+      </tr>
+    </table>
+
+    <table id="tabla-conceptos">
+      <thead>
+        <tr>
+          <th>Concepto</th>
+          <th>1ª</th>
+          <th>2ª</th>
+          <th>3ª</th>
+          <th>4ª</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+
+    <div style="margin-top: 15px;">
+      <strong>OBSERVACIONES:</strong><br>
+      <textarea id="observaciones" class="observations" placeholder="..."></textarea>
+    </div>
+
+    <div class="percentage">
+      Porcentaje: <span id="final-percentage">0%</span>
+    </div>
+
+    <div style="display: flex; justify-content: space-around; margin-top: 20px;">
+      <div style="text-align: center; width: 45%;">
+        <p>AYUDANTE LH</p>
+        <div id="firma1" contenteditable="true" style="height: 50px; border: 1px solid #333;"></div>
+      </div>
+      <div style="text-align: center; width: 45%;">
+        <p>JEFE DE SERVICIO</p>
+        <div id="firma2" contenteditable="true" style="height: 50px; border: 1px solid #333;"></div>
+      </div>
+    </div>
+  </div>
+
+  <div style="text-align: center; margin-top: 20px;">
+    <button class="btn btn-calc" onclick="calcularPorcentaje()">Calcular</button>
+    <button class="btn btn-csv" onclick="exportarACSV()">Exportar a CSV (Excel)</button>
+    <button class="btn btn-pdf" onclick="exportarAPDF()">Exportar a PDF</button>
+  </div>
+
+  <script>
+    const conceptos = [
+      "Archiveros", "Anaqueles", "autoclave", "Buro", "Bacinete", "Banco de altura",
+      "Bano personal", "Bote basura", "Bancas tadem", "Barandales", "Banco giratorios",
+      "Bascula para bebe", "Baño maria", "Bascula con estadimetro", "Bote camapana",
+      "Bombas de infusion", "Baumanometro portatil", "Camas", "Camillas", "Cunas",
+      "Cuna radiante", "Central de enfermeria", "Cortinas", "Cubeta de patada",
+      "Cestos de basura", "Camapana", "Carro de curaciones", "Carro porta expediante",
+      "Carro pasteur", "Casilleros", "Cespol", "Computadoras", "Carro care",
+      "carro de paro", "Carro amarillo", "Carro Contenedor", "Carro de limpieza (Negro )",
+      "Cuadros", "Credfenzas", "Centrigugas", "Espejos", "Escritorios", "Equipo electromedico",
+      "Escaleras", "Estinguidor", "Extractor de aire (rejilla)", "Elevadores",
+      "Limpieza de piso blando", "Filtro de campana", "Incubadora", "Jaboneras",
+      "Lampara de techo", "Lamapara chicote", "Lamapara de pared", "Lavabos",
+      "Lamapara de quirofano", "Lavado de piso duro", "limpieza setico",
+      "Lavabo central con trampa para yeso", "Mesa de exploracion", "Mesa de riñon",
+      "Mesa puente", "Mesa de expulsion", "Mesa mayo", "Mauina de anestesia",
+      "Mesa de operaciones", "Mesa peines", "Mesa de autopsias", "Monitores portatiles",
+      "Monitores de pared", "Mesas de trabajo", "Mamparas", "Marco de puerta", "Numeracion",
+      "orden de septico", "Paredes", "Puertas", "Persianas", "Pasillos", "Porta comodos",
+      "Porta frascos", "Porta sueros", "Regadera", "Reposet", "Red de frio", "Resonador",
+      "Sillas giratorias", "Silla de ruedas", "Torre cielitica", "Telefono", "Tarja",
+      "Transfer", "Torre de endoscopia", "Toma de oxigeno", "Tuberia visible", "Tripie",
+      "Techo", "Tomografo", "Ultrsasonido", "Vidrios", "Vestidores", "Vitrinas",
+      "Ventiladores", "Ventanillas", "Wc", "Zoclo"
+    ];
+
+    // Generar tabla con "X" por defecto
+    const tbody = document.querySelector('#tabla-conceptos tbody');
+    conceptos.forEach((concepto, idx) => {
+      const row = document.createElement('tr');
+      let celdas = '';
+      for (let s = 1; s <= 4; s++) {
+        const name = `c_${idx}_s${s}`;
+        celdas += `
+          <td>
+            <div class="radio-group">
+              <label class="radio-option"><input type="radio" name="${name}" value="L"> L</label>
+              <label class="radio-option"><input type="radio" name="${name}" value="X" checked> X</label>
+              <label class="radio-option"><input type="radio" name="${name}" value="S"> S</label>
+            </div>
+          </td>`;
+      }
+      row.innerHTML = `<th class="concepto">${concepto}</th>${celdas}`;
+      tbody.appendChild(row);
+    });
+
+    function llenarFecha(celda) {
+      if (!celda.textContent.trim()) {
+        celda.textContent = new Date().toLocaleDateString('es-MX');
+      }
+    }
+
+    function calcularPorcentaje() {
+      let L = 0, total = 0;
+      document.querySelectorAll('#tabla-conceptos input[type="radio"]:checked').forEach(input => {
+        if (input.value === 'L' || input.value === 'S') {
+          total++;
+          if (input.value === 'L') L++;
+        }
+      });
+      const p = total > 0 ? Math.round((L / total) * 100) : 0;
+      document.getElementById('final-percentage').textContent = p + '%';
+      document.getElementById('avg-percentage').textContent = p + '%';
+    }
+
+    // ✅ EXPORTAR A CSV (100% compatible con Excel)
+    function exportarACSV() {
+      calcularPorcentaje();
+      let csv = 'Concepto,1ª,2ª,3ª,4ª\n';
+      document.querySelectorAll('#tabla-conceptos tbody tr').forEach(row => {
+        const concepto = row.querySelector('.concepto').textContent.replace(/,/g, ';');
+        const valores = [];
+        for (let s = 1; s <= 4; s++) {
+          const ch = row.querySelector(`input[name$="_s${s}"]:checked`);
+          valores.push(ch ? ch.value : 'X');
+        }
+        csv += `"${concepto}",${valores.join(',')}\n`;
+      }
+
+      // Datos generales al final
+      const unidad = document.querySelector('#encabezado tr td:nth-child(2)').textContent;
+      const localidad = document.querySelector('#encabezado tr td:nth-child(6)').textContent;
+      const porcentaje = document.getElementById('final-percentage').textContent;
+      const obs = document.getElementById('observaciones').value.replace(/"/g, '""');
+      csv += `\nUnidad,"${unidad}"\nLocalidad,"${localidad}"\nPorcentaje,"${porcentaje}"\nObservaciones,"${obs}"`;
+
+      // Descarga
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Inspeccion_IMSS_${new Date().toISOString().slice(0,10)}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(() => {
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      }, 100);
+    }
+
+    // ✅ EXPORTAR A PDF (multipágina)
+    function exportarAPDF() {
+      calcularPorcentaje();
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF('landscape', 'mm', 'a4');
+      const pageWidth = doc.internal.pageSize.getWidth();
+      const pageHeight = doc.internal.pageSize.getHeight();
+
+      // Logo y título
+      const logo = new Image();
+      logo.src = "https://upload.wikimedia.org/wikipedia/commons/4/4c/Logo_IMSS.png";
+      doc.addImage(logo, 'PNG', 20, 10, 25, 12);
+      doc.setFontSize(14);
+      doc.setTextColor(0, 86, 163);
+      doc.text("INSTITUTO MEXICANO DEL SEGURO SOCIAL", pageWidth / 2, 15, { align: 'center' });
+      doc.setFontSize(11);
+      doc.setTextColor(0, 0, 0);
+      doc.text("Formato de Inspección - Limpieza e Higiene", pageWidth / 2, 22, { align: 'center' });
+
+      let y = 35;
+      const unidad = document.querySelector('#encabezado tr td:nth-child(2)').textContent;
+      const localidad = document.querySelector('#encabezado tr td:nth-child(6)').textContent;
+      doc.text(`Unidad: ${unidad} | Localidad: ${localidad}`, 20, y);
+      y += 10;
+
+      const fechas = [];
+      document.querySelectorAll('#inspecciones tr:nth-child(2) td').forEach((td, i) => {
+        if (i < 4) fechas.push(td.textContent || '—');
+      });
+      doc.text(`Fechas: ${fechas.map((f, i) => `${i+1}ª=${f}`).join(', ')}`, 20, y);
+      y += 10;
+      doc.text(`Porcentaje: ${document.getElementById('final-percentage').textContent}`, 20, y);
+      y += 15;
+
+      // Tabla de conceptos
+      const tableData = [];
+      document.querySelectorAll('#tabla-conceptos tbody tr').forEach(row => {
+        const concepto = row.querySelector('.concepto').textContent;
+        const v = [];
+        for (let s = 1; s <= 4; s++) {
+          const ch = row.querySelector(`input[name$="_s${s}"]:checked`);
+          v.push(ch ? ch.value : 'X');
+        }
+        tableData.push([concepto, ...v]);
+      });
+
+      doc.autoTable({
+        head: [['Concepto', '1ª', '2ª', '3ª', '4ª']],
+        body: tableData,
+        startY: y,
+        theme: 'grid',
+        headStyles: { fillColor: [0, 86, 163] },
+        styles: { fontSize: 7, cellPadding: 1.5 },
+        columnStyles: { 0: { cellWidth: 45 } },
+        didParseCell: function(data) {
+          if (data.section === 'body' && data.column.index > 0 && data.cell.raw === 'X') {
+            data.cell.styles.fillColor = [255, 255, 224];
+          }
+        }
+      });
+
+      // Observaciones y firmas
+      const finalY = doc.lastAutoTable.finalY + 10;
+      if (finalY < pageHeight - 30) {
+        doc.text("Observaciones:", 20, finalY);
+        doc.text(document.getElementById('observaciones').value || "—", 20, finalY + 5, { maxWidth: 250 });
+        doc.text("Ayudante LH: _________________________", 20, finalY + 20);
+        doc.text("Jefe de Servicio: _________________________", 150, finalY + 20);
+      }
+
+      doc.save(`Inspeccion_IMSS_${new Date().toISOString().slice(0,10)}.pdf`);
+    }
+  </script>
+
+</body>
+</html>
